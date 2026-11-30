@@ -79,6 +79,15 @@ ol.how{padding-left:1.2rem;margin:.5rem 0} ol.how li{margin:.25rem 0}
 .bar .msg{margin:0;flex:1 1 12rem}
 .count{font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
+.cidout{margin-top:.6rem}
+.cidout .cc{border:1px solid var(--line);border-left:6px solid var(--lc);border-radius:12px;padding:.9rem 1rem;background:var(--bg)}
+.cidout .cm{font-size:.82rem;font-weight:700;color:var(--muted);margin:0 0 .5rem;display:flex;flex-wrap:wrap;gap:.3rem .8rem}
+.cidout .cm .tag{color:var(--surface);background:var(--lc);padding:.1rem .5rem;border-radius:5px}
+.cidout h3{margin:.1rem 0 .6rem;font-size:1.1rem;line-height:1.35}
+.cidout ol{margin:0 0 .6rem;padding-left:1.4rem;display:grid;gap:.3rem}
+.cidout li.ok{font-weight:700;color:var(--right)}
+.cidout .why,.cidout .body{margin:.4rem 0 0;white-space:pre-line}
+.cidout .note{margin:.6rem 0 0;font-size:.82rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -95,6 +104,17 @@ ol.how{padding-left:1.2rem;margin:.5rem 0} ol.how li{margin:.25rem 0}
   </section>
 
   <div id="app" hidden>
+    <section class="panel">
+      <h2>Look up a card</h2>
+      <p class="muted small">Type a card ID from the corner of any card, like ASSC-0086. The number alone works too.</p>
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:3 1 12rem"><label class="f" for="cidq">Card ID</label><input type="text" id="cidq" placeholder="ASSC-0086" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>
+        <div style="flex:1 1 6rem"><button class="btn primary" id="cidgo" style="width:100%">Find</button></div>
+      </div>
+      <p class="msg" id="cidmsg" role="status"></p>
+      <div id="cidout" class="cidout" aria-live="polite"></div>
+    </section>
+
     <section class="panel" id="ghpanel">
       <h2>GitHub connection</h2>
       <p class="muted small" id="ghstate"></p>
@@ -320,6 +340,47 @@ $("#chsp").onclick=async()=>{
     $("#sp1").value=$("#sp2").value=""; m.className="msg ok"; m.textContent="Student password changed to \u201c"+a+"\u201d. It works for students within a minute or two.";
   }catch(e){ m.className="msg no"; m.textContent=e.message; }
 };
+/* ---- card lookup: opens the app's own locked question data with the keys this page already holds ---- */
+let APPDATA=null; const LESSONCACHE={};
+async function appData(){
+  if(APPDATA) return APPDATA;
+  const html=await (await fetch("index.html?t="+Date.now(),{cache:"no-store"})).text();
+  const m=html.match(/const D=\{i:"([^"]+)",c:"([^"]+)"\};/); if(!m) throw new Error("Couldn’t read the app file on your site.");
+  const site=await crypto.subtle.importKey("raw",ub(VDATA.site),"AES-GCM",false,["decrypt"]);
+  const page=dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(m[1])},site,ub(m[2])));
+  const L=JSON.parse(page.match(/const LESSONS=(\{.*?\});\n/s)[1]), B=JSON.parse(page.match(/const LESSON_BLOBS=(\{.*?\});\n/s)[1]);
+  return APPDATA={L,B};
+}
+async function lessonCards(k){
+  if(LESSONCACHE[k]) return LESSONCACHE[k];
+  const {B}=await appData(); if(!B[k]||!KEYS[k]) return LESSONCACHE[k]=[];
+  const key=await crypto.subtle.importKey("raw",ub(KEYS[k]),"AES-GCM",false,["decrypt"]); const raw=ub(B[k]);
+  return LESSONCACHE[k]=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:raw.slice(0,12)},key,raw.slice(12))));
+}
+function el2(t,c,x){ const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+async function findCard(){
+  const q=$("#cidq").value.trim().toUpperCase().replace(/\s+/g,""), msg=$("#cidmsg"), out=$("#cidout"); out.innerHTML="";
+  const m=q.match(/^([A-Z]{2,5})?-?(\d{1,5})$/); if(!m){ msg.className="msg no"; msg.textContent="Type an ID like ASSC-0086, or just the number."; return; }
+  const num=+m[2]; msg.className="msg"; msg.textContent="Looking…";
+  try{
+    const {L}=await appData(); const pre=m[1]&&L[m[1].toLowerCase()]?m[1].toLowerCase():null, order=pre?[pre].concat(Object.keys(L).filter(k=>k!==pre)):Object.keys(L);
+    let hit=null, lk=null;
+    for(const k of order){ const it=(await lessonCards(k)).find(([i])=>i===num); if(it){ hit=it[1]; lk=k; break; } }
+    if(!hit){ msg.className="msg no"; msg.textContent="No card "+q+" in the app."+(m[1]&&!L[m[1].toLowerCase()]?" That lesson code isn’t recognized.":" It may be retired, or the number may be off."); return; }
+    const id=lk.toUpperCase()+"-"+String(num).padStart(4,"0"); msg.className="msg ok"; msg.textContent="Found "+id+(m[1]&&m[1].toLowerCase()!==lk?". Card "+num+" is in "+L[lk].name+", so its full ID is "+id:"")+".";
+    const cc=el2("div","cc"); cc.style.setProperty("--lc","var(--"+lk+")"); const mt=el2("p","cm");
+    mt.appendChild(el2("span","tag",L[lk].short)); mt.appendChild(el2("span",null,id));
+    mt.appendChild(el2("span",null,{q:"Quiz",s:"Scenario",f:"Know it",v:"Video"}[hit.t]||hit.t));
+    if(hit.o!=null&&hit.t!=="v") mt.appendChild(el2("span",null,(hit.o===0?"Supplemental: ":"Objective "+hit.o+": ")+(L[lk].obj[hit.o]||"")));
+    cc.appendChild(mt);
+    if(hit.t==="q"||hit.t==="s"){ cc.appendChild(el2("h3",null,hit.q)); const ol=el2("ol"); ol.type="A"; hit.a.forEach((a,i)=>ol.appendChild(el2("li",i===hit.c?"ok":null,a+(i===hit.c?"  ✓ correct":"")))); cc.appendChild(ol); cc.appendChild(el2("p","why","Explanation: "+hit.w)); }
+    else if(hit.t==="f"){ cc.appendChild(el2("h3",null,hit.h)); cc.appendChild(el2("p","body",hit.b)); }
+    else if(hit.t==="v"){ cc.appendChild(el2("h3",null,hit.h)); cc.appendChild(el2("p","body",[hit.len,hit.src].filter(Boolean).join(" · ")+(hit.w?"\nWatch for: "+hit.w:""))); const a=el2("a",null,hit.url); a.href=hit.url; a.target="_blank"; a.rel="noopener noreferrer"; const pa=el2("p","body"); pa.appendChild(a); cc.appendChild(pa); }
+    cc.appendChild(el2("p","note","Answer choices are shuffled for students, so letters may differ in the app. To change this card, send its ID and the fix."));
+    out.appendChild(cc);
+  }catch(e){ msg.className="msg no"; msg.textContent=e.message||"Couldn’t open the app’s card data."; }
+}
+$("#cidgo").onclick=findCard; $("#cidq").addEventListener("keydown",e=>{ if(e.key==="Enter") findCard(); });
 window.addEventListener("beforeunload",e=>{ if(KEYS&&snap()!==saved){ e.preventDefault(); e.returnValue=""; } });
 })();
 </script>
