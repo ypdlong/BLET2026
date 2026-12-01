@@ -370,10 +370,11 @@ async function findCard(){
     const id=lk.toUpperCase()+"-"+String(num).padStart(4,"0"); msg.className="msg ok"; msg.textContent="Found "+id+(m[1]&&m[1].toLowerCase()!==lk?". Card "+num+" is in "+L[lk].name+", so its full ID is "+id:"")+".";
     const cc=el2("div","cc"); cc.style.setProperty("--lc","var(--"+lk+")"); const mt=el2("p","cm");
     mt.appendChild(el2("span","tag",L[lk].short)); mt.appendChild(el2("span",null,id));
-    mt.appendChild(el2("span",null,{q:"Quiz",s:"Scenario",f:"Know it",v:"Video"}[hit.t]||hit.t));
+    mt.appendChild(el2("span",null,{q:"Quiz",s:"Scenario",f:"Know it",v:"Video",sm:"Scenarios page: multiple choice",sr:"Scenarios page: think it through"}[hit.t]||hit.t));
     if(hit.o!=null&&hit.t!=="v") mt.appendChild(el2("span",null,(hit.o===0?"Supplemental: ":"Objective "+hit.o+": ")+(L[lk].obj[hit.o]||"")));
     cc.appendChild(mt);
     if(hit.t==="q"||hit.t==="s"){ cc.appendChild(el2("h3",null,hit.q)); const ol=el2("ol"); ol.type="A"; hit.a.forEach((a,i)=>ol.appendChild(el2("li",i===hit.c?"ok":null,a+(i===hit.c?"  ✓ correct":"")))); cc.appendChild(ol); cc.appendChild(el2("p","why","Explanation: "+hit.w)); }
+    else if(hit.t==="sm"||hit.t==="sr"){ cc.appendChild(el2("h3",null,hit.h)); cc.appendChild(el2("p","body",hit.x)); cc.appendChild(el2("p","body",hit.q)); if(hit.t==="sm"){ const ol=el2("ol"); ol.type="A"; hit.a.forEach((a,i)=>ol.appendChild(el2("li",i===hit.c?"ok":null,a+(i===hit.c?"  ✓ correct":"")))); cc.appendChild(ol); cc.appendChild(el2("p","why","Explanation: "+hit.w)); } else cc.appendChild(el2("p","why","Plan’s answer: "+hit.w)); if(hit.dup) cc.appendChild(el2("p","note","Kept out of the games: repeats card "+hit.dup.map(d=>lk.toUpperCase()+"-"+String(d).padStart(4,"0")).join(", ")+".")); }
     else if(hit.t==="f"){ cc.appendChild(el2("h3",null,hit.h)); cc.appendChild(el2("p","body",hit.b)); }
     else if(hit.t==="v"){ cc.appendChild(el2("h3",null,hit.h)); cc.appendChild(el2("p","body",[hit.len,hit.src].filter(Boolean).join(" · ")+(hit.w?"\nWatch for: "+hit.w:""))); const a=el2("a",null,hit.url); a.href=hit.url; a.target="_blank"; a.rel="noopener noreferrer"; const pa=el2("p","body"); pa.appendChild(a); cc.appendChild(pa); }
     cc.appendChild(el2("p","note","Answer choices are shuffled for students, so letters may differ in the app. To change this card, send its ID and the fix."));
