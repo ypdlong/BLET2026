@@ -1,13 +1,16 @@
 {
  "v": 1,
- "updated": "2026-12-11T23:07:11.061Z",
+ "updated": "2026-12-24T01:27:29.222Z",
  "practiceTest": false,
  "reset": {
   "progress": 1796344113139,
   "full": 0
  },
  "lessons": {
-  "ori": {},
+  "ori": {
+   "opens": "2027-01-04",
+   "k": "rssPHCz0iWF8smhZv99RX9CcOPYuW3KhMcLBt3p48Ao="
+  },
   "assc": {},
   "cp": {},
   "cde": {},
@@ -21,7 +24,10 @@
   "crw": {},
   "dp": {},
   "dv": {},
-  "eps": {},
+  "eps": {
+   "opens": "2027-01-05",
+   "k": "Uod0yehoSva82RXBNw5ZDgTJKD9sxjqGLyWB0LEuJL0="
+  },
   "exp": {},
   "fn": {},
   "fa": {},
