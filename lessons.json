@@ -1,14 +1,14 @@
 {
  "v": 1,
- "updated": "2026-12-24T01:29:41.675Z",
+ "updated": "2026-12-24T01:31:47.913Z",
  "practiceTest": false,
  "reset": {
   "progress": 1798075778699,
-  "full": 0
+  "full": 1798075882592
  },
  "lessons": {
   "ori": {
-   "opens": "2027-01-04",
+   "on": true,
    "k": "rssPHCz0iWF8smhZv99RX9CcOPYuW3KhMcLBt3p48Ao="
   },
   "assc": {},
